@@ -1,0 +1,823 @@
+---
+title: ""
+subtitle: ""
+bibliography: references.bib
+csl: fisheries.csl 
+engine: knitr
+output:
+  bookdown::word_document2:
+      fig_caption: true 
+      toc: false 
+      reference_docx: template.docx
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+
+```{r setup, include=FALSE}
+
+rm(list=ls())
+
+#load packages
+packs <- c("jpeg", "tidyverse","officedown","ggplot2","broom","flextable","english","pandoc","webshot2","prettyunits","lubridate","gtExtras","purr")
+lapply(packs, require, character.only = TRUE)
+
+#source functions
+function_files <- list.files(path="./functions")
+function_files
+lapply(function_files, function(x) source(paste0("./functions/", x)))
+function_files
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE)
+
+passage_data_all<- read.csv("./Data/Salmon_River_count_data.csv")
+passage_data_all$Date<- (as.Date(passage_data_all$Date, origin = "1899-12-30"))
+ASL_data <- read.csv("./Data/Salmon_River_ASL_data.csv")
+ASL_data$Date<- (as.Date(ASL_data$Date, origin = "1899-12-30"))
+group1 <- read.csv("./Output/SP_age_sex_Length.csv")
+group2 <-read.csv("./Output/SP_sex.csv")
+group3 <-read.csv("./Output/SP_age.csv")
+group4 <-read.csv("./Output/SP.csv")
+Esc_data <- read.csv("./Output/total_Daily_Esc_est.csv")
+Total_Pred_df <- read.csv("./Output/total_Esc_est.csv")
+
+Strata_Age <- read.csv("./Output/Strata_Age.csv")
+Strata <- read.csv("./Output/Strata.csv")
+Strata_sex <- read.csv("./Output/Strata_sex.csv")
+RunTime <- read.csv("./Output/RunTime.csv")
+sources <- c(
+  "10.3133/pp938", #Platinum deposits of the Goodnews Bay district
+  "https://doi.org/10.1111/gcb.17508", # Feddern 2024 AGE length data detect change
+  "10.1111/j.1365-2664.2005.01004.x",  # palmer2005 successful river restoration
+  "https://doi.org/10.1577/M10-004.1", #Culvert effectiveness
+  "https://doi.org/10.1016/j.watres.2014.02.047", # Chapman 2014 Sedimentation
+  "https://doi.org/10.1007/s00267-019-01171-w", # Kravitz 2019 Risks to Fish from roads
+  "https://doi.org/10.1086/714575", # Clements 2021 Long-term monitoring reveals recovery 
+  "10.1890/1540-9295(2003)001[0031:psateo]2.0.co;2", # Schindler_2003
+  "https://doi.org/10.1641/0006-3568(2002)052[0917:PSIAAT]2.0.CO;2", #Gende salmon-derived nutrient
+  "10.17226/11080", # Restoration Plan for Arctic–Yukon–Kuskokwim 
+  "https://doi.org/10.1080/03632415.2017.1374251", # Schoen 2017 value of salmon
+  "10.1016/j.apgeochem.2014.09.010", # Kossof Remediation
+  "https://doi.org/10.1126/sciadv.abn0929" ,           # sergeant 2022 risks of mining
+  "https://doi.org/10.1016/j.fishres.2015.05.011", # Campbell 2015 Viedo Count methods
+  "https://doi.org/10.1007/s11160-013-9332-8", #Sweka 2014 PVA
+  "https://doi.org/10.1080/10618600.1998.10474787", #Brooks_Gelman R hat
+  "https://doi.org/10.1139/cjfas-2015-0318", # Sethi 2015 estimate missed passage counts
+  "https://doi.org/10.1016/j.rala.2021.08.006" # Kachergis 2022 adaptive AIM 
+)
+get_bib_from_sources(sources,file = "references.bib",append = T,
+                      zotero_url = "http://localhost:1969/web") 
+```
+
+ 
+::: {custom-style="HeaderImg"}
+```{r,fig.width = 8, fig.height = .25,fig.alt = "U.S. Fish and Wildlife."}
+
+knitr::include_graphics(".\\Images\\HeaderImage.png")
+```
+:::
+
+::: {custom-style="Title"}
+Abundance and Run Timing of Adult Pacific Salmon in the Salmon River, 
+Togiak National Wildlife Refuge, Alaska, `r format(max(passage_data_all$Date), '%Y')`
+:::
+
+::: {custom-style="subtitle"}
+Alaska Fisheries Data Series Number `r format(Sys.Date(), "%Y")`-xx
+:::
+
+::: {custom-style="TitlePhoto"}
+```{r,fig.alt = "Photograph of the Salmon River weir and video system."}
+
+knitr::include_graphics(".\\Images\\Weir.jpg")
+```
+:::
+
+::: {custom-style="logoimg"}
+```{r,fig.alt = "Department of Interior and U.S. Fish and Wildlife logos."}
+knitr::include_graphics(paste0(getwd(),"/Images/DOIUSFWSLOGO.jpg"))
+```
+:::
+
+::: {custom-style="Logo"}
+Kenai Fish and Wildlife Field Office\
+Soldotna, Alaska\
+`r format(Sys.Date(), "%B %Y")`
+:::
+
+\newpage
+
+::: {custom-style="CAFLogo"}
+```{r,fig.alt = "Conserving Americas fisheries logo."}
+knitr::include_graphics(".\\Images\\Conservingamericasfisherieslogo.jpg")
+```
+:::
+
+::: {custom-style="Pg1"}
+The Alaska Region Fisheries Program of the U.S. Fish and Wildlife
+Service conducts fisheries monitoring and population assessment studies
+throughout many areas of Alaska. Dedicated professional staff located in
+Anchorage, Juneau, Fairbanks and Kenai Fish and Wildlife Offices and the
+Anchorage Conservation Genetics Laboratory serve as the core of the
+Program’s fisheries management study efforts. Administrative and
+technical support is provided by staff in the Anchorage Regional Office.
+Our program works closely with the Alaska Department of Fish and Game
+and other partners to conserve and restore Alaska’s fish populations and
+aquatic habitats. Additional information about the Fisheries Program and
+work conducted by our field offices can be obtained at:
+:::
+
+::: {custom-style="USFWSLink"}
+<http://alaska.fws.gov/fisheries/index.html>
+:::
+
+::: {custom-style="Pg2"}
+The Alaska Region Fisheries Program reports its study findings through
+the Alaska Fisheries Data Series (AFDS) or in recognized peer-reviewed
+journals. The AFDS was established to provide timely dissemination of
+data to fishery managers and other technically oriented professionals,
+for inclusion into agency databases, and to archive detailed study
+designs and results for the benefit of future investigations.
+Publication in the AFDS does not preclude further reporting of study
+results through recognized peer-reviewed journals.
+
+Disclaimer: The findings and conclusions in this article are those of
+the author and do not necessarily represent the views of the U.S. Fish
+and Wildlife Service. The use of trade names of commercial products in
+this report does not constitute endorsement or recommendation for use by
+the federal government.
+:::
+
+::: {custom-style="Title2"}
+Abundance and Run Timing of Adult Pacific Salmon in the Salmon River,
+Togiak National Wildlife Refuge, Alaska, `r format(max(passage_data_all$Date), "%Y")`.
+:::
+
+
+::: {custom-style="Author"}
+James K. Boersma and Kenneth Gates
+:::
+
+::: {custom-style="Report Heading"}
+Abstract
+:::
+
+::: {custom-style="Abstract"}
+The Kenai Fish and Wildlife Field Office, in collaboration with
+the Togiak National wildlife refuge, and the Bureau of Land Management
+Alaska Field Office, monitored the escapement of five species of Pacific
+salmon *Oncorhynchus* spp. returning to the Salmon River.  From
+`r format(min(passage_data_all$Date), "%B %d")` to
+`r format(max(passage_data_all$Date), "%B %d, %Y")`, a resistance board
+weir and underwater video system were used to collect abundance,
+run-timing, age, sex, and length data from returning adult salmon. 
+These data are intended to support responsible resource development and
+remediation to ensure continued healthy fish populations that occur on
+the Togiak National Wildlife Refuge.  The estimated escapements were 
+`r get_total_passage_text(Total_Pred_df, "Chum")`
+Chum Salmon (*O. keta*), 
+`r get_total_passage_text(Total_Pred_df, "Chinook")`
+Chinook Salmon (*O. tshawytscha*), 
+`r get_total_passage_text(Total_Pred_df, "Sockeye")`
+Sockeye Salmon (*O. nerka*), 
+`r get_total_passage_text(Total_Pred_df, "Pink")`
+Pink Salmon (*O. gorbuscha*), and 
+`r get_total_passage_text(Total_Pred_df, "Coho")`
+Coho Salmon (*O. kisutch*). The median passage dates for Chum, Chinook, Sockeye, Pink, and Coho Salmon were 
+`r get_median_passage_date(RunTime, "Chum")`, 
+`r get_median_passage_date(RunTime, "Chinook")`, 
+`r get_median_passage_date(RunTime, "Sockeye")`, 
+`r get_median_passage_date(RunTime, "Pink")`, and 
+`r get_median_passage_date(RunTime, "Coho")`, respectively.  
+Dominant ages were 
+`r get_dominant_age(group3, "Chum")`
+for Chum Salmon, 
+`r get_dominant_age(group3, "Chinook")`
+for Chinook Salmon, 
+`r get_dominant_age(group3, "Sockeye")`
+for Sockeye Salmon, and 
+`r get_dominant_age(group3, "Coho")`
+for Coho Salmon. The percentages of female salmon in the escapement were: 
+Chum `r get_sex_composition_text(group2, "Chum", "F")`, 
+Chinook `r get_sex_composition_text(group2, "Chinook", "F")`, 
+Sockeye `r get_sex_composition_text(group2, "Sockeye", "F")`, 
+Pink `r get_sex_composition_text(group2, "Pink", "F")`, and 
+Coho `r get_sex_composition_text(group2, "Coho", "F")`. Our estimates provide some of the first available salmon escapement and run timing data for the Salmon River drainage and contribute to the baseline of information necessary for responsible resource development and future remediation.
+:::
+
+::: {custom-style="AuthorInfo"}
+**Authors:** James K. Boersma and Kenneth S. Gates are with the U.S.
+Fish and Wildlife Service. The authors can be contacted through the
+Kenai Fish and Wildlife Conservation Office, 43655 Kalifornsky Beach
+Road, Soldotna, Alaska 99669; or
+[james_boersma\@fws.gov](mailto:james_boersma@fws.gov){.email} or
+[kenneth_gates\@fws.gov](mailto:kenneth_gates@fws.gov){.email}.
+:::
+
+::: {custom-style="Report Heading"}
+Introduction
+:::
+
+::: {custom-style="Intro"}
+Reliable fisheries data are essential tools for promoting responsible natural resource development in biologically productive regions like the Salmon River watershed in western Alaska. As mineral exploration and extraction activities continue to expand in this region, decision-makers require science-based assessments to ensure that economic development proceeds in a way that safeguards long-term ecological and cultural sustainability. Monitoring salmon populations—particularly escapement, timing, and biological composition—provides a foundation for evaluating both the legacy of past mining and the potential impacts of future projects.
+
+For mining operators and regulators, site-specific biological data are indispensable for designing effective reclamation strategies, evaluating post-remediation recovery, and demonstrating compliance with permitting requirements. These metrics support adaptive management and help reduce regulatory uncertainty by linking restoration outcomes to measurable ecological benchmarks [@Palmer_2005; @Kachergis_2022].
+
+The Salmon River watershed has a long history of mineral extraction, with early 20th-century placer and lode mining altering local hydrology, increasing sedimentation, and degrading salmon habitat [@Mertie_1976; @Sergeant_2022]. Many of these historical sites are now subject to reclamation under modern environmental guidelines. The availability of long-term salmon escapement and biological data is critical for assessing the effectiveness of these efforts, helping to determine whether stream channels have been sufficiently re-naturalized, fish passage restored, and water quality improved [@Clements_2021]. As development interests revisit mineral claims or open new ones in the region, baseline biological data can be used in planning, permitting, and adaptive management to avoid or minimize harm to fisheries resources [@Kachergis_2022].
+
+Salmon (*Oncorhynchus spp.*) are not only indicators of watershed health but also vital to local communities. Their anadromous life history transports marine-derived nutrients into freshwater systems, supporting biodiversity and stabilizing food webs [@Gende_2002]. Sustaining robust salmon populations in the face of development ensures continued access to subsistence resources, cultural traditions, and commercial fisheries that contribute to rural economies [@Schoen_2017; @nrc2005].
+
+This report presents adult salmon escapement estimates and biological characteristics observed in the Salmon River during the `r format(max(passage_data_all$Date), "%Y")` field season. These data offer valuable insight for evaluating reclamation outcomes, planning future development projects, and sustaining Alaska’s salmon resources in a way that supports both ecological integrity and responsible economic use.
+:::
+
+::: {custom-style="Report Heading"}
+Study Area
+:::
+
+::: {custom-style="study area"}
+The Salmon River fisheries assessment project (58.862148° N, 161.770785°
+W; WGS 84; Decimal Degrees) is a Kuskokwim Bay drainage located on the
+western side of the Togiak National Wildlife Refuge (TNWR) approximately
+30 km southwest of Goodnews Bay village. The assessment site is located
+within the TNWR at 58.863600° N and 161.766950° W (WGS 84; Decimal
+Degrees) downstream of a large placer mine targeting Platinum group
+metals . The Salmon River drains approximately 74,029 km2 of which the
+lower 2.5 rkm of the mainstem river are entirely within the boundary of
+the Togiak National Wildlife Refuge. Ideal weir placement is the lowest
+possible location within the mainstem Salmon River within the TNWR
+boundary as to enumerate nearly 100% of the returning anadromous fish
+populations. Consideration for the weir site selection was given to
+substrate, bank height and grade, direction of water flow, vicinity of
+site to tide water, instream features (e.g. gravel bars), channel width
+and depth, possibility of channel movement, and line of site visibility
+to landmark features necessary for possible deployment of microwave
+relay technology.
+:::
+
+```{r final_map, echo=FALSE,fig.alt="Regional land ownership map of the weir site on the Salmon River, southwest Alaska."}
+knitr::include_graphics(".\\Map\\weir_map_final.png")
+
+```
+
+::: {custom-style="FigCap"}
+Figure 1.—Regional land ownership map of the weir site on the Salmon River, southwest Alaska.
+:::
+
+::: {custom-style="Report Heading"}
+Methods
+:::
+
+::: {custom-style="Methods"}
+*Weir and Video Operations and Design*
+
+A resistance board weir and underwater video system was operated in the
+Salmon River approximately 0.1 km upstream of the mouth from
+`r format(min(passage_data_all$Date), "%B %d")`, through
+`r format(max(passage_data_all$Date), "%B %d, %Y")`. The weir was
+constructed using a combination of floating resistance board panels and
+rigid-picket panels. The floating resistance board panels were
+constructed using specifications outlined by @tobin1994weir, with minor
+changes to some materials, panel width, and resistance boards. The
+panels were attached to a steel rail anchored to the river bottom and
+were configured to allow fish to pass through a modified panel. The
+rigid-picket panels were installed between the bank and 
+
+bulkhead of the resistance board weir to create a fish-tight weir. The rigid-picket
+panel framework was comprised of an “A” frame constructed from three
+pieces of 6.4-cm aluminum angle and two additional 2.1-m pieces of
+aluminum angle, drilled with 28.6-mm holes every 3.2 cm, spanning
+between the bulkhead and the “A” frame. Individual pickets were inserted
+into the framework by sliding them through the drilled holes. Pickets
+were schedule 40 aluminum pipe measuring 25-mm in diameter by 1.8-m in
+length. The weir was unmanned, except when maintenance was required, and
+was outfitted with an underwater video monitoring system to monitor
+upstream fish passage. A live trap facilitated biological sampling and
+was attached upstream of the fish passage panel. The video system,
+consisting of a sealed camera box and fish passage chute, was attached
+upstream of the live trap. Setup and design of the video system was
+similar to that used by @gates2010weir in Crooked and Nikolai
+creeks. One underwater video
+camera was located inside a sealed video box attached to the fish
+passage chute. The video box was constructed of 3.2-mm aluminum sheeting
+and was filled with filtered water. Safety glass was installed on the
+front of the video box for a scratch-free, clear surface through which
+images were captured. The passage chute was constructed from aluminum
+angle and was enclosed in plywood isolating it from exterior light. The
+backdrop of the passage chute could be adjusted laterally to reduce the
+number of fish passing through the chute at one time and to guide fish
+closer to the camera during turbid water conditions. The backdrop could
+also be easily removed from the video chute for cleaning and replacement
+when needed. The video box and fish passage chute were artificially lit
+using a pair of 12-V DC underwater pond lights. Pond lights were
+equipped with 20-W bulbs which produced a quality image and provided a
+consistent source of lighting during day and night. All video images
+were recorded on an external 500 gigabyte hard drive at 30
+frames-per-second using a computer-based digital video recorder (DVR).
+The DVR was equipped with motion detection to minimize the amount of
+blank video footage and review time. Fish passage was recorded 24 hours
+per day 7 days each week. Stored video files were generally reviewed
+daily. All video equipment was supplied with 110-V AC power and
+converted to 12-V DC for the underwater camera and lights. A 1,000-W
+charger/inverter was used in-line with two 6-V DC batteries rated at 400
+Ampere-hours creating a large battery backup in the event of a power
+outage. Appendix 1 contains a complete list of all equipment used.
+
+*Biological Sampling*
+
+Age, sex, and length (ASL) samples were collected from adult Salmon using a temporally stratified sample design [@cochran1977sampling] because abundance, age, size, and sex are thought to vary throughout the migration.  Sampling effort was divided by the estimated date in which each quartile was expected to pass and was scaled in real time with a target to consistently sample 20 percent of the run from one stratum to the next. Samples were
+collected as quickly as possible within each stratum to minimize fish
+handling and sampling effort. The ASL sampling consisted of sex
+determination, length measurements, and scale collections. Sex was
+determined by observing external characteristics during video review and
+stratified ASL sampling. Females were identified as having blunt-shaped
+heads, presence of an ovipositor (ASL sampling only), and a round-shaped
+belly, whereas males generally exhibit a prolonged head accompanied with
+a kype, a gradual dorsal hump, and a stream-lined belly. Lengths for
+Chinook Salmon were measured to the nearest 5 mm from mid eye to tail
+fork (METF) and from the tip of the nose to the tail fork. Scales were
+removed from the preferred area using methods described by @mosher1968scale
+and @koo1962scales. The preferred area is located on the left side of the
+fish, two scale rows above the lateral line and on a diagonal from the
+posterior insertion of the dorsal fin to the anterior insertion of the
+anal fin. Four scales were taken from each Salmon, mounted on
+gummed cards, and pressed on acetate to make an impression.
+Salmon scales were aged by the Service. Scale analysis and reporting
+methods are described by @mosher1969scales. Age determinations for all
+Salmon include the number of years spent in fresh water as a juvenile
+and the number of years spent in salt water as an adult. 
+
+*Data Analysis*
+
+*Abundance.* — A statistical arrival model developed by @Sethi_2016 was used to estimate missed passage during portions of the Salmon runs. The model fits both an underlying run timing curve that describes fish arrival dynamics at the weir and an error model that controls the noise about the arrival curve. The passage dynamics observed at the weir  appeared to be highly normal, thus, we assumed that the run arrival curve would be best described by the function for a normal cumulative distribution. Much of the daily variations in traditional weir counts are a direct result of sampling and enumeration procedures, where fish are blocked from passing for extended periods and then released to pass the weir, this type of variability scales positively with the magnitude of passage. However, the unimpeded passage that is possible with a video weir appears to make daily variations much more of a random independent and identically distributed process. Therefore, the process variation about passage predicted under the arrival model was also assumed to be normal and constant across the run.
+
+The arrival model was fit in a Bayesian framework using Markov chain Monte Carlo algorithms implemented in the JAGS software platform [@plummer2024jags] and run from the R statistical programming environment [@R_2025] using the package rjags [@Plummer_2025]. Diffuse priors were specified for fitted parameters. Because observed passage counts are known quantities, the estimate of total run only incorporates uncertainty about estimated missing passage. Preliminary model analyses indicated Markov chains converged quickly. Consequently, two parallel chains each with a 5000 iteration burn-in period, a thin rate of 10 iterations, and 1000 posterior parameter draws were stored for each model fit. Model convergence was assessed visually and using the Gelman–Brooks– Rubin Rˆ statistic [@Brooks_1998].
+:::
+::: {custom-style="Eq"}
+*Age, sex, length.* — Age and sex and length composition of Chinook Salmon passing through the weir were estimated using standard stratified random sample estimators [@cochran1977sampling]. Within a given stratum *m*, the proportion of species *i* passing the weir that are of sex *j* and age *k* (\( \hat{p}_{ijkm} \)) was estimated using:
+
+\[
+\hat{p}_{ijkm} = \frac{n_{ijkm}}{n_{++km}} \quad (1)
+\]
+
+where \( n_{ijkm} \) denotes the number of fish of species *i*, sex *j*, and age *k* sampled during stratum *m*, and subscript “++” represents summation over all possible values of the corresponding variable (e.g., \( n_{++km} \) denotes the total number of fish of species *i* sampled in stratum *m*).
+
+The variance was estimated as:
+
+\[
+\hat{V}(\hat{p}_{ijkm}) = \left(1 - \frac{n_{++km}}{N_{+m}}\right) \frac{\hat{p}_{ijkm}(1 - \hat{p}_{ijkm})}{n_{++km} - 1} \quad (2)
+\]
+
+where \( N_{+m} \) denotes the total number of species *i* fish passing the weir in stratum *m*. The estimated number of fish species *i*, sex *j*, age *k* passing the weir in stratum *m* (\( \hat{N}_{ijkm} \)) was:
+
+\[
+\hat{N}_{ijkm} = N_{+m}\hat{p}_{ijkm} \quad (3)
+\]
+
+with estimated variance:
+
+\[
+\hat{V}(\hat{N}_{ijkm}) = N_{+m}^2 \hat{V}(\hat{p}_{ijkm}) \quad (4)
+\]
+
+Estimates of proportions for the entire period of weir operation were computed as weighted sums of the stratum estimates, i.e.,
+
+\[
+\hat{p}_{ijk} = \frac{\sum_m N_{+m}\hat{p}_{ijkm}}{\sum_m N_{+m}} \quad (5)
+\]
+
+with estimated variance:
+
+\[
+\hat{V}(\hat{p}_{ijk}) = \sum_m \left(\frac{N_{+m}}{\sum_m N_{+m}}\right)^2 \hat{V}(\hat{p}_{ijkm}) \quad (6)
+\]
+
+The total number of fish in a species, sex, and age category passing the weir during the entire period of operation was estimated as:
+
+\[
+\hat{N}_{ijk} = \sum_m \hat{N}_{ijkm} \quad (7)
+\]
+
+with estimated variance:
+
+\[
+\hat{V}(\hat{N}_{ijk}) = \sum_m \hat{V}(\hat{N}_{ijkm}) \quad (8)
+\]
+
+If the length of the \( l \)-th fish of species *i*, sex *j*, and age *k* sampled in stratum *m* is denoted \( x_{ijklm} \), then the mean length of all such fish (\( \bar{x}_{ijkm} \)) was estimated as:
+
+\[
+\bar{x}_{ijkm} = \frac{1}{n_{ijkm}} \sum_l x_{ijklm} \quad (9)
+\]
+
+with corresponding variance estimator:
+
+\[
+s^2(\bar{x}_{ijkm}) = \frac{1}{n_{ijkm}(n_{ijkm}-1)} \sum_l (x_{ijklm} - \bar{x}_{ijkm})^2 \quad (10)
+\]
+
+The mean length of all fish of species *i*, sex *j*, and age *k* (\( \bar{\mu}_{ijk} \)) was estimated as a weighted sum of the stratum means, i.e.,
+
+\[
+\bar{\mu}_{ijk} = \frac{\sum_m N_{ijkm}\bar{x}_{ijkm}}{\sum_m N_{ijkm}} \quad (11)
+\]
+
+An approximate estimator of the variance of \( \bar{\mu}_{ijk} \) was obtained using the delta method [@seber1982estimation]:
+
+\[
+\hat{V}(\bar{\mu}_{ijk}) = \sum_m \left\{ \hat{V}(\hat{N}_{ijkm}) \left[\frac{\bar{x}_{ijkm} - \sum_m \frac{N_{ijkm}\bar{x}_{ijkm}}{\sum_m N_{ijkm}}}{\sum_m N_{ijkm}}\right]^2 + \left(\frac{N_{ijkm}}{\sum_m N_{ijkm}}\right)^2 s^2(\bar{x}_{ijkm}) \right\} \quad (12)
+\]
+
+Basic data summaries, scatter plots, bar graphs, and statistical
+analyses (i.e., means, standard errors, and ranges) were used to
+describe the length distribution of adult Salmon sampled at the Salmon
+River weir.
+:::
+
+::: {custom-style="Report Heading"}
+Results 
+:::
+
+::: {custom-style="Methods"}
+*Weir and Video Operations*
+
+The weir and video system was installed on `r format(min(passage_data_all$Date), "%B %d")` and operated through `r format(max(passage_data_all$Date), "%B %d")`. The video system and weir ran smoothly the entire operational period. However, weir operations ceased prior to the  excepted end of the run  thus estimates were made to estimate passage for the descending limb of the run timing curves. 
+
+*Biological Data*
+
+Chum Salmon. — A total of `r get_total_passage_text(Total_Pred_df, "Chum")` Chum Salmon were estimated at the Salmon River weir during `r get_last_passage_year(passage_data_all)`. 
+Chum Salmon were observed passing through the weir from `r get_passage_range(Esc_data, "Chum")` (Figure 2; Appendix 2). 
+The highest daily count (n = `r get_peak_passage(Esc_data, "Chum")$n`) occurred on `r get_peak_passage(Esc_data, "Chum")$date`, and the median cumulative passage occurred on `r get_median_passage_date(RunTime, "Chum")` (Figure 2; Appendix 2). Age, sex, and length samples were collected from `r get_sample_n(group1, "Chum")` Chum Salmon between `r get_sample_date_range(ASL_data, "Chum")`. 
+`r get_exclusion_text(group1, "Chum")$percent_words` percent (n = `r get_exclusion_text(group1, "Chum")$n`) of the sampled fish were excluded from ASL analysis because of inconclusive or missing age, sex, or length determinations. Female Chum Salmon were comprised of `r get_age_group_count(group1, "Chum", "F")` age group(s): `r and_list_ages(group1, "Chum", "F")`. Male Chum Salmon were comprised of `r get_age_group_count(group1, "Chum", "M")` age group(s): `r and_list_ages(group1, "Chum", "M")` (Table 1). Females comprised `r get_sex_composition_text(group2, "Chum", "F")` of the run and had a mean METF length of `r get_mean_length_text(group2, "Chum", "F")` (Table 1). Male METF lengths averaged `r get_mean_length_text(group2, "Chum", "M")`. 
+Combined male and female METF lengths averaged `r get_combined_length_text(group4, "Chum")` and ranged from `r get_length_range(group4, "Chum")` mm (Table 1). 
+Sex ratios, mean length, and age composition were variable throughout most of the run (Figure 3).
+:::
+
+::: {custom-style="FigCap"}
+```{r,fig.alt="Time series plot showing observed and model-predicted daily escapement estimates, with 95% credibility intervals of adult Chum Salmon at the Salmon River weir. Includes inset plot of cumulative escapement proportion over time."}
+Chum_passage_plot <- plot_passage_species("Chum", Esc_data, Total_Pred_df)
+tmp_Ch_passage_file <- tempfile(fileext = ".png")
+ggsave(tmp_Ch_passage_file, Chum_passage_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_Ch_passage_file)
+```
+Figure 2.— Observed and estimated (±95% credibility interval) daily escapement of adult Chum Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+::: {custom-style="FigCap"}
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Triple panel plot showing variation in stratified estimates of (A) mean length (mm, ±SE), (B) total escapement by sex, and (C) age composition of Chum Salmon at the Salmon River weir."}
+
+Chum_strata_plot <- create_species_combined_plots(Strata, Strata_sex, Strata_Age)[["Chum"]]
+tmp_Ch_strata_file <- tempfile(fileext = ".png")
+ggsave(tmp_Ch_strata_file, Chum_strata_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_Ch_strata_file)
+```
+:::
+
+
+::: {custom-style="FigCap"}
+Figure 3.— Stratified mean length (A; `r md("$\\hat{\\mu}$")`), total escapement by sex (B; `r md("$\\hat{N}$")`), and proportion of escapement by age (C; `r md("$\\hat{p}$")`) of adult Chum Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+
+::: {custom-style="TableCap"}
+   TABLE 1. — Estimated age, sex and length composition of Chum Salmon returning to the Salmon River during `r format(max(passage_data_all$Date), "%Y")`.
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Table showing estimated age, sex, and length composition of adult Chum Salmon returning to the Salmon River. Includes sample size, proportion, and estimated escapement by age and sex, with associated standard errors, mean fork length, and length."}
+Chum_table <- ASL_species_table(group1, group2, group3, group4)[[2]]
+tmp_Ch_file <- tempfile(fileext = ".png")
+gtsave(Chum_table, tmp_Ch_file)
+knitr::include_graphics(tmp_Ch_file)
+```
+:::
+
+
+::: {custom-style="Methods"}
+Chinook Salmon. — A total of `r get_total_passage_text(Total_Pred_df, "Chinook")` Chinook Salmon were estimated at the Salmon River weir during `r get_last_passage_year(passage_data_all)`. 
+Chinook Salmon were observed passing through the weir from `r get_passage_range(Esc_data, "Chinook")` (Figure 4; Appendix 2). 
+The highest daily count (n = `r get_peak_passage(Esc_data, "Chinook")$n`) occurred on `r get_peak_passage(Esc_data, "Chinook")$date`, and the median cumulative passage occurred on `r get_median_passage_date(RunTime, "Chinook")` (Figure 4; Appendix 2). Age, sex, and length samples were collected from `r get_sample_n(group1, "Chinook")` Chinook Salmon between `r get_sample_date_range(ASL_data, "Chinook")`. 
+`r get_exclusion_text(group1, "Chinook")$percent_words` percent (n = `r get_exclusion_text(group1, "Chinook")$n`) of the sampled fish were excluded from ASL analysis because of inconclusive or missing age, sex, or length determinations. Female Chinook Salmon were comprised of `r get_age_group_count(group1, "Chinook", "F")` age group(s): `r and_list_ages(group1, "Chinook", "F")`. Male Chinook Salmon were comprised of `r get_age_group_count(group1, "Chinook", "M")` age group(s): `r and_list_ages(group1, "Chinook", "M")` (Table 2). Females comprised `r get_sex_composition_text(group2, "Chinook", "F")` of the run and had a mean METF length of `r get_mean_length_text(group2, "Chinook", "F")` (Table 2). Male METF lengths averaged `r get_mean_length_text(group2, "Chinook", "M")`. 
+Combined male and female METF lengths averaged `r get_combined_length_text(group4, "Chinook")` and ranged from `r get_length_range(group4, "Chinook")` mm (Table 1). 
+Sex ratios, mean length, and age composition were variable throughout most of the run (Figure 5).
+:::
+
+::: {custom-style="FigCap"}
+```{r,fig.alt="Time series plot showing observed and model-predicted daily escapement estimates, with 95% credibility intervals of adult Chinook Salmon at the Salmon River weir. Includes inset plot of cumulative escapement proportion over time."}
+Chinook_passage_plot <- plot_passage_species("Chinook", Esc_data, Total_Pred_df)
+tmp_CK_passage_file <- tempfile(fileext = ".png")
+ggsave(tmp_CK_passage_file, Chinook_passage_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_CK_passage_file)
+```
+Figure 4.— Observed and estimated (±95% credibility interval) daily escapement of adult Chinook Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+
+::: {custom-style="FigCap"}
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Triple panel plot showing variation in stratified estimates of (A) mean length (mm, ±SE), (B) total escapement by sex, and (C) age composition of Chinook Salmon at the Salmon River weir."}
+
+Chinook_strata_plot <- create_species_combined_plots(Strata, Strata_sex, Strata_Age)[["Chinook"]]
+tmp_CK_strata_file <- tempfile(fileext = ".png")
+ggsave(tmp_CK_strata_file, Chinook_strata_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_CK_strata_file)
+```
+
+
+Figure 5.— Stratified mean length (A; `r md("$\\hat{\\mu}$")`), total escapement by sex (B; `r md("$\\hat{N}$")`), and proportion of escapement by age (C; `r md("$\\hat{p}$")`) of adult Chinook Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+
+::: {custom-style="TableCap"}
+   TABLE 2. — Estimated age, sex and length composition of Chinook Salmon returning to the Salmon River during `r format(max(passage_data_all$Date), "%Y")`.
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Table showing estimated age, sex, and length composition of adult Chinook Salmon returning to the Salmon River. Includes sample size, proportion, and estimated escapement by age and sex, with associated standard errors, mean fork length, and length."}
+Chinook_table <- ASL_species_table(group1, group2, group3, group4)[[1]]
+tmp_CK_file <- tempfile(fileext = ".png")
+gtsave(Chinook_table, tmp_CK_file)
+knitr::include_graphics(tmp_CK_file)
+```
+:::
+
+::: {custom-style="Methods"}
+Sockeye Salmon. — A total of `r get_total_passage_text(Total_Pred_df, "Sockeye")` Sockeye Salmon were estimated at the Salmon River weir during `r get_last_passage_year(passage_data_all)`. 
+Sockeye Salmon were observed passing through the weir from `r get_passage_range(Esc_data, "Sockeye")` (Figure 6; Appendix 2). 
+The highest daily count (n = `r get_peak_passage(Esc_data, "Sockeye")$n`) occurred on `r get_peak_passage(Esc_data, "Sockeye")$date`, and the median cumulative passage occurred on `r get_median_passage_date(RunTime, "Sockeye")` (Figure 6; Appendix 2). Age, sex, and length samples were collected from `r get_sample_n(group1, "Sockeye")` Sockeye Salmon between `r get_sample_date_range(ASL_data, "Sockeye")`. 
+`r get_exclusion_text(group1, "Sockeye")$percent_words` percent (n = `r get_exclusion_text(group1, "Sockeye")$n`) of the sampled fish were excluded from ASL analysis because of inconclusive or missing age, sex, or length determinations. Female Sockeye Salmon were comprised of `r get_age_group_count(group1, "Sockeye", "F")` age group(s): `r and_list_ages(group1, "Sockeye", "F")`. Male Sockeye Salmon were comprised of `r get_age_group_count(group1, "Sockeye", "M")` age group(s): `r and_list_ages(group1, "Sockeye", "M")` (Table 3). Females comprised `r get_sex_composition_text(group2, "Sockeye", "F")` of the run and had a mean METF length of `r get_mean_length_text(group2, "Sockeye", "F")` (Table 3). Male METF lengths averaged `r get_mean_length_text(group2, "Sockeye", "M")`. 
+Combined male and female METF lengths averaged `r get_combined_length_text(group4, "Sockeye")` and ranged from `r get_length_range(group4, "Sockeye")` mm (Table 1). 
+Sex ratios, mean length, and age composition were variable throughout most of the run (Figure 7).
+:::
+
+::: {custom-style="FigCap"}
+```{r, fig.alt="Time series plot showing observed and model-predicted daily escapement estimates, with 95% credibility intervals of adult Sockeye Salmon at the Salmon River weir. Includes inset plot of cumulative escapement proportion over time."}
+Sockeye_passage_plot <- plot_passage_species("Sockeye", Esc_data, Total_Pred_df)
+tmp_soc_passage_file <- tempfile(fileext = ".png")
+ggsave(tmp_soc_passage_file, Sockeye_passage_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_soc_passage_file)
+```
+Figure 6.— Observed and estimated (±95% credibility interval) daily escapement of adult Sockeye Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+::: {custom-style="FigCap"}
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Triple panel plot showing variation in stratified estimates of (A) mean length (mm, ±SE), (B) total escapement by sex, and (C) age composition of Sockeye Salmon at the Salmon River weir."}
+
+Sockeye_strata_plot <- create_species_combined_plots(Strata, Strata_sex, Strata_Age)[["Sockeye"]]
+tmp_soc_strata_file <- tempfile(fileext = ".png")
+ggsave(tmp_soc_strata_file, Sockeye_strata_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_soc_strata_file)
+```
+
+
+Figure 7.— Stratified mean length (A; `r md("$\\hat{\\mu}$")`), total escapement by sex (B; `r md("$\\hat{N}$")`), and proportion of escapement by age (C; `r md("$\\hat{p}$")`) of adult Sockeye Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+
+::: {custom-style="TableCap"}
+   TABLE 3. — Estimated age, sex and length composition of Sockeye Salmon returning to the Salmon River during `r format(max(passage_data_all$Date), "%Y")`.
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Table showing estimated age, sex, and length composition of adult Sockeye Salmon returning to the Salmon River. Includes sample size, proportion, and estimated escapement by age and sex, with associated standard errors, mean fork length, and length."}
+Sockeye_table <- ASL_species_table(group1, group2, group3, group4)[[6]]
+tmp_soc_file <- tempfile(fileext = ".png")
+gtsave(Sockeye_table, tmp_soc_file)
+knitr::include_graphics(tmp_soc_file)
+```
+:::
+
+::: {custom-style="Methods"}
+Pink Salmon. — A total of `r get_total_passage_text(Total_Pred_df, "Pink")` Pink Salmon were estimated at the Salmon River weir during `r get_last_passage_year(passage_data_all)`. 
+Pink Salmon were observed passing through the weir from `r get_passage_range(Esc_data, "Pink")` (Figure 8; Appendix 2). 
+The highest daily count (n = `r get_peak_passage(Esc_data, "Pink")$n`) occurred on `r get_peak_passage(Esc_data, "Pink")$date`, and the median cumulative passage occurred on `r get_median_passage_date(RunTime, "Pink")` (Figure 8; Appendix 2). Age, sex, and length samples were collected from `r get_sample_n(group1, "Pink")` Pink Salmon between `r get_sample_date_range(ASL_data, "Pink")`. 
+`r get_exclusion_text(group1, "Pink")$percent_words` percent (n = `r get_exclusion_text(group1, "Pink")$n`) of the sampled fish were excluded from ASL analysis because of inconclusive or missing age, sex, or length determinations. Female Pink Salmon were comprised of `r get_age_group_count(group1, "Pink", "F")` age group(s): `r and_list_ages(group1, "Pink", "F")`. Male Pink Salmon were comprised of `r get_age_group_count(group1, "Pink", "M")` age group(s): `r and_list_ages(group1, "Pink", "M")` (Table 4). Females comprised `r get_sex_composition_text(group2, "Pink", "F")` of the run and had a mean METF length of `r get_mean_length_text(group2, "Pink", "F")` (Table 4). Male METF lengths averaged `r get_mean_length_text(group2, "Pink", "M")`. 
+Combined male and female METF lengths averaged `r get_combined_length_text(group4, "Pink")` and ranged from `r get_length_range(group4, "Pink")` mm (Table 4). 
+Sex ratios, mean length, and age composition were variable throughout most of the run (Figure 9).
+:::
+
+::: {custom-style="FigCap"}
+```{r, fig.alt="Time series plot showing observed and model-predicted daily escapement estimates, with 95% credibility intervals of adult Pink Salmon at the Salmon River weir. Includes inset plot of cumulative escapement proportion over time."}
+Pink_passage_plot <- plot_passage_species("Pink", Esc_data, Total_Pred_df)
+tmp_Pink_passage_file <- tempfile(fileext = ".png")
+ggsave(tmp_Pink_passage_file, Pink_passage_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_Pink_passage_file)
+```
+
+
+Figure 8.— Observed and estimated (±95% credibility interval) daily escapement of adult Pink Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+::: {custom-style="FigCap"}
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Triple panel plot showing variation in stratified estimates of (A) mean length (mm, ±SE), (B) total escapement by sex, and (C) age composition of Pink Salmon at the Salmon River weir."}
+
+Pink_strata_plot <- create_species_combined_plots(Strata, Strata_sex, Strata_Age)[["Pink"]]
+tmp_Pink_strata_file <- tempfile(fileext = ".png")
+ggsave(tmp_Pink_strata_file, Pink_strata_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_Pink_strata_file)
+```
+
+
+Figure 9.— Stratified mean length (A; `r md("$\\hat{\\mu}$")`), total escapement by sex (B; `r md("$\\hat{N}$")`), and proportion of escapement by age (C; `r md("$\\hat{p}$")`) of adult Pink Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+::: {custom-style="TableCap"}
+   TABLE 4. — Estimated age, sex and length composition of Pink Salmon returning to the Salmon River during `r format(max(passage_data_all$Date), "%Y")`.
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Table showing estimated age, sex, and length composition of adult Pink Salmon returning to the Salmon River. Includes sample size, proportion, and estimated escapement by age and sex, with associated standard errors, mean fork length, and length."}
+Pink_table <- ASL_species_table(group1, group2, group3, group4)[[5]]
+tmp_Pink_file <- tempfile(fileext = ".png")
+gtsave(Pink_table, tmp_Pink_file)
+knitr::include_graphics(tmp_Pink_file)
+```
+:::
+
+::: {custom-style="Methods"}
+Coho Salmon. — A total of `r get_total_passage_text(Total_Pred_df, "Coho")` Coho Salmon were estimated at the Salmon River weir during `r get_last_passage_year(passage_data_all)`. 
+Coho Salmon were observed passing through the weir from `r get_passage_range(Esc_data, "Coho")` (Figure 10; Appendix 2). 
+The highest daily count (n = `r get_peak_passage(Esc_data, "Coho")$n`) occurred on `r get_peak_passage(Esc_data, "Coho")$date`, and the median cumulative passage occurred on `r get_median_passage_date(RunTime, "Coho")` (Figure 10; Appendix 2). Age, sex, and length samples were collected from `r get_sample_n(group1, "Coho")` Coho Salmon between `r get_sample_date_range(ASL_data, "Coho")`. 
+`r get_exclusion_text(group1, "Coho")$percent_words` percent (n = `r get_exclusion_text(group1, "Coho")$n`) of the sampled fish were excluded from ASL analysis because of inconclusive or missing age, sex, or length determinations. Female Coho Salmon were comprised of `r get_age_group_count(group1, "Coho", "F")` age group(s): `r and_list_ages(group1, "Coho", "F")`. Male Coho Salmon were comprised of `r get_age_group_count(group1, "Coho", "M")` age group(s): `r and_list_ages(group1, "Coho", "M")` (Table 5). Females comprised `r get_sex_composition_text(group2, "Coho", "F")` of the run and had a mean METF length of `r get_mean_length_text(group2, "Coho", "F")` (Table 5). Male METF lengths averaged `r get_mean_length_text(group2, "Coho", "M")`. 
+Combined male and female METF lengths averaged `r get_combined_length_text(group4, "Coho")` and ranged from `r get_length_range(group4, "Coho")` mm (Table 5). 
+Sex ratios, mean length, and age composition were variable throughout most of the run (Figure 11).
+:::
+
+::: {custom-style="FigCap"}
+```{r, fig.alt="Time series plot showing observed and model-predicted daily escapement estimates, with 95% credibility intervals of adult Coho Salmon at the Salmon River weir. Includes inset plot of cumulative escapement proportion over time."}
+Coho_passage_plot <- plot_passage_species("Coho", Esc_data, Total_Pred_df)
+tmp_Coho_passage_file <- tempfile(fileext = ".png")
+ggsave(tmp_Coho_passage_file, Coho_passage_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_Coho_passage_file)
+```
+
+
+Figure 10.— Observed and estimated (±95% credibility interval) daily escapement of adult Coho Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+::: {custom-style="FigCap"}
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Triple panel plot showing variation in stratified estimates of (A) mean length (mm, ±SE), (B) total escapement by sex, and (C) age composition of Coho Salmon at the Salmon River weir."}
+
+Coho_strata_plot <- create_species_combined_plots(Strata, Strata_sex, Strata_Age)[["Coho"]]
+tmp_Coho_strata_file <- tempfile(fileext = ".png")
+ggsave(tmp_Coho_strata_file, Coho_strata_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_Coho_strata_file)
+```
+
+
+Figure 11.— Stratified mean length (A; `r md("$\\hat{\\mu}$")`), total escapement by sex (B; `r md("$\\hat{N}$")`), and proportion of escapement by age (C; `r md("$\\hat{p}$")`) of adult Coho Salmon passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+::: {custom-style="TableCap"}
+   TABLE 5. — Estimated age, sex and length composition of Coho Salmon returning to the Salmon River during `r format(max(passage_data_all$Date), "%Y")`.
+```{r fig.width = 8, fig.height = 4, dpi = 300, fig.alt="Table showing estimated age, sex, and length composition of adult Coho Salmon returning to the Salmon River. Includes sample size, proportion, and estimated escapement by age and sex, with associated standard errors, mean fork length, and length."}
+Coho_table <- ASL_species_table(group1, group2, group3, group4)[[3]]
+tmp_Coho_file <- tempfile(fileext = ".png")
+gtsave(Coho_table, tmp_Coho_file)
+knitr::include_graphics(tmp_Coho_file)
+```
+:::
+
+::: {custom-style="Methods"}
+Dolly Varden. — A total of `r get_total_passage_text(Total_Pred_df, "DV")` Dolly Varden were estimated at the Salmon River weir during `r get_last_passage_year(passage_data_all)`. 
+Dolly Varden were observed passing through the weir from `r get_passage_range(Esc_data, "DV")` (Figure 12; Appendix 2). 
+The highest daily count (n = `r get_peak_passage(Esc_data, "DV")$n`) occurred on `r get_peak_passage(Esc_data, "DV")$date`, and the median cumulative passage occurred on `r get_median_passage_date(RunTime, "DV")` (Figure 12; Appendix 2). length samples were collected from `r length(ASL_data[which(ASL_data$Species=="DV"&!is.na(ASL_data$MEFL)),"MEFL"])` Dolly Varden between `r get_sample_date_range(ASL_data, "DV")`. Total METF lengths averaged `r get_combined_length_text(group4, "DV")` and ranged from `r get_length_range(group4, "DV")` mm. 
+:::
+
+::: {custom-style="FigCap"}
+```{r, fig.alt="Time series plot showing observed and model-predicted daily escapement estimates, with 95% credibility intervals of adult Dolly Varden at the Salmon River weir. Includes inset plot of cumulative escapement proportion over time."}
+DV_passage_plot <- plot_passage_species("Dolly Varden", Esc_data, Total_Pred_df)
+tmp_DV_passage_file <- tempfile(fileext = ".png")
+ggsave(tmp_DV_passage_file, DV_passage_plot, width = 8,height = 4,dpi = 300)
+knitr::include_graphics(tmp_DV_passage_file)
+```
+Figure 12.— Observed and estimated (±95% credibility interval) daily escapement of adult Dolly Varden passing through the Salmon River weir during `r format(max(passage_data_all$Date), "%Y")`.
+
+
+:::
+
+::: {custom-style="Report Heading"}
+Discussion
+:::
+
+::: {custom-style="Methods"}
+The observed and estimated passage of Pacific salmon during `r format(max(passage_data_all$Date), "%Y")` accurately represents the run strength and timing of salmon returning to the Salmon River watershed above 58.862148° N, 161.770785° W (WGS 84). While no or incomplete weir counts occurred on `r format_consecutive_date_ranges(passage_data_all, "Chinook")`, these period(s) aligned with low passage volumes and therefore contribute only marginal uncertainty to the total escapement estimates.
+
+The `r format(max(passage_data_all$Date), "%Y")` field season produced detailed estimates of salmon escapement, run timing, and population structure, expanding the biological baseline for this remote watershed. Peak migration dates, age composition, and sex ratios observed in the Salmon River are consistent with expectations based on regional life-history patterns and findings from similar systems in southwestern Alaska [@Schindler_2003]. These patterns help validate the representativeness of the data for long-term monitoring and management planning.
+
+Notably, dominant age groups and variability in size distributions provide insights into spawning cohort strength and recruitment dynamics—critical for interpreting interannual variability. Age-structured population models have demonstrated the importance of these metrics in detecting shifts driven by marine survival or environmental change [@Feddern_2024]. This biological resolution supports adaptive management strategies responsive to stressors such as climate variability, hydrological shifts, or anthropogenic disturbance.
+
+The utility of this dataset is particularly relevant given renewed mineral exploration in the upper Salmon River watershed. Baseline ecological data provide essential context for evaluating potential changes in fish movement, water quality, or reproductive success that may result from mining activity [@Kravitz_2019]. In similar watersheds, legacy mining has produced lasting impacts on stream morphology and fish habitat, and retrospective analysis is often limited by the absence of pre-development data [@Clements_2021]. This study helps address that gap and offers a scientific foundation for future reclamation assessment.
+
+The methodology employed—including stratified sampling, video enumeration, and estimation of missed passage days—follows best practices in fisheries monitoring and enhances defensibility under regulatory review. Similar approaches have proven effective in reducing observer bias and improving abundance estimates [@Campbell_2015]. The statistical rigor of the design meets standards used in population viability assessments, increasing the utility of the data for both permitting decisions and conservation planning [@Sweka_2013].
+
+Establishing a reliable pre-development baseline is a key element of responsible resource development. As emphasized by @Palmer_2005, early detection of population-level changes allows managers to implement mitigation proactively, reducing conflict between economic development and ecological protection. These data also support legal defensibility of environmental reviews under NEPA and state permitting processes by demonstrating due diligence and scientific accountability.
+
+As mineral development continues across western Alaska, sustained investment in fisheries monitoring will be critical. The long-term resilience of salmon-bearing watersheds depends not only on regulatory compliance but on proactive stewardship that balances ecosystem function, cultural values, and economic opportunity. The biological data collected here serve not only as a benchmark for change but as a tool for ensuring that salmon populations—and the fisheries and communities that rely on them—remain viable well into the future.
+:::
+\newpage
+
+::: {custom-style="Report Heading"}
+Acknowledgements
+:::
+
+::: {custom-style="Methods"}
+Special appreciation is extended to all those who participated in project setup and support, data collection, and video review.  Amanda Nordstrom, Eddy Kapp and Audie Samuel were responsible for the day to day implementation and operation of the project.  Kara Hillwig, and Truett Cawlfield with the Togiak National Wildlife Refuge were instrumental in helping with the construction and transportation of the weir and field camp. We would also like to thank the Village of Platinum, John and Mary Samuel, and Mark Moyle for logistical support.
+:::
+\newpage
+
+::: {custom-style="Report Heading"}
+References
+:::
+
+::: {#refs custom-style="Ref"}
+:::
+
+\newpage
+::: {custom-style="APDX2"}
+   APPENDIX 1. —List of video equipment used to monitor adult Pacific Salmon abundance and run timing in the Salmon River during `r format(max(passage_data_all$Date), "%Y")`.
+:::
+```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.alt="List of video equipment used to monitor adult Pacific Salmon abundance and run timing in the Salmon River."}
+# Create the data
+equipment_df <- data.frame(
+  Item = c(
+    "Digital Video Recorder", "Underwater Camera", "Underwater Lights",
+    "External Harddrive", "400 Ah 6 Volt Battery", "Inverter/Charger"
+  ),
+  Model = c(
+    "DVSM 4-120", "Model 10", "Lunaqua 2 12-v",
+    "Expansion 1 TB", "S-530", "Prosine 2.0"
+  ),
+  Manufacturer = c(
+    "Veltek International, Inc.", "Applied Micro Video", "OASE",
+    "Seagate", "Rolls", "Xantrex"
+  ),
+  Contact = c(
+    "No longer available",
+    "http://www.appliedmicrovideo.com/",
+    "http://www.pondusa.com",
+    "http://www.seagate.com",
+    "http://www.rollsbattery.com/",
+    "http://www.xantrex.com"
+  ),
+  stringsAsFactors = FALSE
+)
+
+# Create gt table
+tbl <- equipment_df %>%
+  gt() %>%
+  cols_label(
+    Item = md("**Item**"),
+    Model = md("**Model #**"),
+    Manufacturer = md("**Manufacturer**"),
+    Contact = md("**Contact**")
+  ) %>%
+  tab_options(
+    data_row.padding = px(1),
+    table.font.size = px(10),
+    heading.align = "left",
+    table_body.hlines.width = 0,     # Removes inner row lines
+    table.border.top.width = 1,    # Optional: top border
+    table.border.bottom.width = 1, # Optional: bottom border
+    row.striping.include_table_body = FALSE
+  )
+
+# Save as image (to embed in Word)
+gt_path <- tempfile(fileext = ".png")
+gt::gtsave(tbl, filename = gt_path, expand = 5)
+
+# Show image in Rmd
+knitr::include_graphics(gt_path)
+```
+
+\newpage
+::: {custom-style="APDX2"}
+```{r, echo=FALSE, message=FALSE, warning=FALSE, results='asis', fig.alt="Estimated escapements, cumulative counts, and cumulative proportions of Chum, Chinook, Sockeye, Pink and Coho salmon that passed through the Salmon River weir, Alaska. The boxed areas indicate the interquartile range (second and third quartiles) and median dates of fish passage."}
+# Generate paginated image list
+image_list <- create_passage_summary_table(Esc_data, chunk_size = 49, col_chunk_size = 3)
+
+# Render into Word document
+for (i in seq_along(image_list)) {
+  if (i == 1) {
+    cat("APPENDIX 2. — Estimated escapements, cumulative counts, and cumulative proportions of Chum, Chinook, Sockeye, Pink and Coho salmon that passed through the Salmon River weir, Alaska, ", 
+        format(max(passage_data_all$Date), "%Y"), 
+        ". The boxed areas indicate the interquartile range (second and third quartiles) and median dates of fish passage.\n\n", sep = "")
+  } else {
+    cat("APPENDIX 2. — (Page ", i, " of ", length(image_list), ")\n\n", sep = "")
+  }
+  cat("![](", image_list[[i]], ")\n\n", sep = "")
+  if (i < length(image_list)) cat("\\newpage\n\n")
+}
+```
+:::
+
